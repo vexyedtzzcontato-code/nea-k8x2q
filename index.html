@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Nova Era AI</title>
+<style>
+:root{--bg:#0b0b0f;--card:#15151c;--line:#24242e;--tx:#ececf1;--mut:#8b8b99;--ac:#8b5cf6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+main{flex:1;overflow-y:auto;padding:22px 18px 12px}
+h1{font-size:26px;font-weight:600;margin:6px 0 4px;letter-spacing:-.4px}
+p.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:14px 4px;font-size:13px}
+nav button.on{color:var(--tx);box-shadow:inset 0 2px 0 var(--ac)}
+.view{display:none}.view.on{display:block}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:14px;padding:13px 14px;font-size:16px;font-family:inherit;margin-bottom:10px;outline:none}
+input:focus,textarea:focus{border-color:var(--ac)}
+textarea{min-height:96px;resize:none}
+.btn{width:100%;background:var(--ac);color:#fff;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:500}
+.btn.ghost{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+.chips{display:grid;gap:10px;margin-top:6px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--tx);text-align:left;font-size:15px}
+.msg{margin:0 0 14px;line-height:1.5;white-space:pre-wrap;font-size:16px}
+.msg.u{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 14px;margin-left:36px}
+.bar{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.bar input{margin:0;flex:1}
+.bar button{width:48px;border:0;border-radius:14px;background:var(--ac);color:#fff;font-size:20px}
+.score{font-size:56px;font-weight:600;text-align:center;margin:10px 0 2px}
+.score small{font-size:20px;color:var(--mut)}
+.res{white-space:pre-wrap;line-height:1.55;margin-top:14px;font-size:16px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:15px;line-height:1.45}
+.item b{color:var(--ac);font-weight:500}
+.item button{background:none;border:0;color:var(--mut);padding:6px 0 0;font-size:13px;display:block}
+.note{color:var(--mut);font-size:13px;line-height:1.5;margin-top:12px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<main>
+  <section id="coach" class="view on">
+    <div id="intro">
+      <h1>Nova Era AI</h1>
+      <p class="sub">Seu coach para crescer e viralizar.</p>
+      <div class="chips">
+        <button class="chip" onclick="sugerir(this)">Me dá 5 ideias de vídeo para o meu nicho</button>
+        <button class="chip" onclick="sugerir(this)">Qual o melhor horário e frequência para postar?</button>
+        <button class="chip" onclick="sugerir(this)">Monta um plano de 7 dias para eu crescer</button>
+      </div>
+    </div>
+    <div id="chat"></div>
+  </section>
+
+  <section id="video" class="view">
+    <h1>Vídeo</h1>
+    <p class="sub">Descubra o potencial viral antes de postar.</p>
+    <input id="gancho" placeholder="Gancho (primeiros 3 segundos)">
+    <textarea id="roteiro" placeholder="Roteiro ou falas do vídeo"></textarea>
+    <input id="legenda" placeholder="Legenda (opcional)">
+    <button class="btn" onclick="analisar()">Analisar</button>
+    <div id="score" class="score hide"></div>
+    <div id="resv" class="res"></div>
+  </section>
+
+  <section id="treino" class="view">
+    <h1>Treino</h1>
+    <p class="sub">Ensine a Nova Era AI. Ela segue isso em toda resposta.</p>
+    <input id="tipo" placeholder="Tipo (regra, exemplo, nicho, erro)">
+    <textarea id="conteudo" placeholder="Ex.: no meu nicho, vídeos com rosto no primeiro segundo performam melhor"></textarea>
+    <button class="btn" onclick="salvarTreino()">Salvar treino</button>
+    <div id="lista" style="margin-top:18px"></div>
+  </section>
+
+  <section id="ajustes" class="view">
+    <h1>Ajustes</h1>
+    <p class="sub">Cole sua chave do Gemini uma vez. Ela fica salva só neste celular.</p>
+    <input id="chave" type="password" placeholder="Chave da API do Gemini" autocomplete="off">
+    <button class="btn" onclick="salvarChave()">Salvar chave</button>
+    <button class="btn ghost" style="margin-top:10px" onclick="apagarChave()">Apagar chave</button>
+    <p id="status" class="note"></p>
+    <p class="note">A chave é enviada só para o Google, nunca para outro servidor. Se um dia trocar de celular ou limpar os dados do navegador, é só colar de novo.</p>
+  </section>
+</main>
+
+<div id="barra" class="bar">
+  <input id="msg" placeholder="Pergunte alguma coisa" onkeydown="if(event.key==='Enter')enviar()">
+  <button onclick="enviar()">↑</button>
+</div>
+
+<nav>
+  <button class="on" onclick="aba('coach',this)">Coach</button>
+  <button onclick="aba('video',this)">Vídeo</button>
+  <button onclick="aba('treino',this)">Treino</button>
+  <button onclick="aba('ajustes',this)">Ajustes</button>
+</nav>
+
+<script>
+const MODELO = 'gemini-2.5-flash';
+const SISTEMA = 'Você é a Nova Era AI, coach de crescimento para criadores de TikTok, Instagram Reels e YouTube Shorts. Responda em português, direto e prático, com passos concretos e sem enrolação. Quando houver TREINO abaixo, siga essas regras e exemplos antes das suas ideias gerais.';
+let historico = [];
+
+const $ = id => document.getElementById(id);
+const ler = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const gravar = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+function aba(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('on'));
+  $(id).classList.add('on'); btn.classList.add('on');
+  $('barra').classList.toggle('hide', id !== 'coach');
+  if (id === 'treino') listarTreino();
+  if (id === 'ajustes') mostrarStatus();
+}
+
+function textoTreino() {
+  const t = ler('treino', []);
+  return t.length ? t.map(i => '- [' + i.tipo + '] ' + i.texto).join('\n') : '(ainda não há treino)';
+}
+
+async function gemini(contents) {
+  const chave = ler('chave', '');
+  if (!chave) throw new Error('Cole sua chave do Gemini na aba Ajustes primeiro.');
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELO + ':generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: SISTEMA + '\n\nTREINO:\n' + textoTreino() }] },
+      contents
+    })
+  });
+  if (r.status === 429) throw new Error('Limite diário gratuito atingido. Tente amanhã.');
+  if (r.status === 400 || r.status === 403) throw new Error('Chave inválida ou sem permissão. Confira em Ajustes.');
+  if (!r.ok) throw new Error('A IA não respondeu (erro ' + r.status + ').');
+  const d = await r.json();
+  return d.candidates[0].content.parts.map(p => p.text || '').join('');
+}
+
+function addMsg(texto, user) {
+  const d = document.createElement('div');
+  d.className = 'msg' + (user ? ' u' : '');
+  d.textContent = texto;
+  $('chat').appendChild(d);
+  $('coach').parentElement.scrollTop = 1e9;
+  return d;
+}
+
+function sugerir(el) { $('msg').value = el.textContent; enviar(); }
+
+async function enviar() {
+  const t = $('msg').value.trim();
+  if (!t) return;
+  $('msg').value = '';
+  $('intro').classList.add('hide');
+  addMsg(t, true);
+  const espera = addMsg('Pensando...', false);
+  historico.push({ role: 'user', parts: [{ text: t }] });
+  try {
+    const resp = await gemini(historico.slice(-12));
+    historico.push({ role: 'model', parts: [{ text: resp }] });
+    espera.textContent = resp;
+  } catch (e) {
+    historico.pop();
+    espera.textContent = e.message;
+  }
+  $('coach').parentElement.scrollTop = 1e9;
+}
+
+async function analisar() {
+  const roteiro = $('roteiro').value.trim();
+  if (!roteiro) return;
+  $('resv').textContent = 'Analisando...';
+  $('score').classList.add('hide');
+  const prompt = 'Analise este vídeo curto.\nGancho: ' + $('gancho').value + '\nLegenda: ' + $('legenda').value + '\nRoteiro:\n' + roteiro +
+    '\n\nComece a resposta com uma única linha no formato "NOTA: X/10" (potencial viral). Depois aponte os 3 pontos mais fracos e reescreva o gancho.';
+  try {
+    const resp = await gemini([{ role: 'user', parts: [{ text: prompt }] }]);
+    const m = resp.match(/NOTA:\s*([\d.,]+)/i);
+    if (m) {
+      $('score').innerHTML = m[1] + '<small>/10</small>';
+      $('score').classList.remove('hide');
+    }
+    $('resv').textContent = resp.replace(/^.*NOTA:.*\n?/i, '').trim();
+  } catch (e) { $('resv').textContent = e.message; }
+}
+
+function salvarTreino() {
+  const texto = $('conteudo').value.trim();
+  if (!texto) return;
+  const t = ler('treino', []);
+  t.unshift({ id: Date.now(), tipo: $('tipo').value.trim() || 'regra', texto });
+  gravar('treino', t);
+  $('conteudo').value = '';
+  listarTreino();
+}
+
+function listarTreino() {
+  const lista = $('lista');
+  lista.textContent = '';
+  ler('treino', []).forEach(i => {
+    const d = document.createElement('div'); d.className = 'item';
+    const b = document.createElement('b'); b.textContent = i.tipo + ' ';
+    d.appendChild(b); d.appendChild(document.createTextNode(i.texto));
+    const x = document.createElement('button'); x.textContent = 'apagar';
+    x.onclick = () => { gravar('treino', ler('treino', []).filter(o => o.id !== i.id)); listarTreino(); };
+    d.appendChild(x); lista.appendChild(d);
+  });
+}
+
+function salvarChave() {
+  const c = $('chave').value.trim();
+  if (!c) return;
+  gravar('chave', c);
+  $('chave').value = '';
+  mostrarStatus();
+}
+function apagarChave() { localStorage.removeItem('chave'); mostrarStatus(); }
+function mostrarStatus() {
+  const c = ler('chave', '');
+  $('status').textContent = c ? 'Chave salva (termina em ' + c.slice(-4) + ').' : 'Nenhuma chave salva ainda.';
+}
+mostrarStatus();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+</script>
+</body>
+</html>
